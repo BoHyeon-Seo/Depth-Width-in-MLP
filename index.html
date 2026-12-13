@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Depth × Width | MLP Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7fb;color:#182239;font:15px system-ui,sans-serif;letter-spacing:-.02em}main{width:min(1080px,92%);margin:44px auto 80px}
+header,.row,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+small,footer,aside{font-size:13px;color:#586581}strong{color:#514bd5;font:700 12px monospace;letter-spacing:.12em}
+h1{font-size:clamp(36px,6vw,60px);letter-spacing:-.055em;margin:6px 0 20px}em{color:#655cea;font-style:normal}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.pair{grid-template-columns:1fr 1fr}
+article,nav{background:white;border:1px solid #dfe3ee;padding:18px;border-radius:16px}article{min-width:0}
+h2{font-size:23px;margin:0;letter-spacing:-.045em}h3{margin:0;font-size:18px}p{min-height:44px;margin:12px 0 0;border-top:1px dashed #dfe3ed;padding-top:10px;white-space:pre-wrap;line-height:1.7}
+section{margin:36px 0 16px}button,select{font:600 14px system-ui;color:inherit;cursor:pointer;background:white;border:1px solid #dce0eb;padding:9px 13px;border-radius:9px}
+button:hover,select:hover{border-color:#665ce9}#play{background:#5149da;color:white;border:none;min-width:105px;padding:10px}input{flex:1;min-width:80px;accent-color:#554ddd}output,b{font-variant-numeric:tabular-nums}output{width:150px;white-space:nowrap;font:600 14px monospace}
+nav{padding:14px 16px;margin-bottom:16px}canvas{width:100%;display:block;border-radius:9px;aspect-ratio:1.25;margin:15px 0}footer b{display:block;color:#192645;font-size:21px;margin-top:2px}aside{margin:14px 0;line-height:1.8}i{display:inline-block;border-radius:50%;width:10px;height:10px;margin:0 5px 0 10px;background:#2464db}i+i{background:#df6321}
+svg{width:148px;height:84px;margin-bottom:9px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}main{margin-top:24px}nav input{order:5;flex-basis:100%}nav{gap:8px;padding:10px}article{padding:14px}output{width:auto;font-size:12px}button{padding:9px}#play{min-width:88px}}
+#all{display:inline-flex;align-items:center;gap:9px;padding:8px 12px}
+#all::before{content:"";width:32px;height:18px;border-radius:20px;background:radial-gradient(circle at 9px 50%,white 6px,transparent 7px),#8994ab}
+#all[aria-checked=true]{color:#4842bd;background:#efeeff;border-color:#bfbaf8}
+#all[aria-checked=true]::before{background:radial-gradient(circle at 23px 50%,white 6px,transparent 7px),#554ddd}
+@media(min-width:560px) and (max-width:760px){.expanded #plots{grid-template-columns:repeat(2,1fr)}}
+#variants{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+#variants button{padding:10px 3px;line-height:1.5}
+#variants small{display:block;font-size:12px;font-weight:500}
+#variants [aria-pressed=true]{border-color:#5149da;background:#eeedff;color:#443cbd}
+#variants [aria-pressed=true] small{color:#443cbd}
+#details{margin-bottom:14px}
+#dots{font-size:13px;padding:5px 8px}
+@media(max-width:540px){#variants{grid-template-columns:1fr 1fr}}
+#runs{margin:0 0 14px;padding:12px 14px;background:#eceefa;border-radius:12px;color:#35426a;font-size:13px;line-height:1.6}
+#run{padding:6px 9px;margin-left:6px}
+table{width:100%;border-collapse:collapse;text-align:right;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 5px}th:first-child{text-align:left}thead{color:#586581}tbody tr:first-child{background:#efefff;color:#4942bf;font-weight:700}
+tbody tr:last-child{border-top:1px solid #dfe3ee;color:#586581}
+@media(max-width:920px){th,td{padding:6px 2px}table{font-size:12px}}
+[hidden],#all[hidden]{display:none!important}
+#experiments{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:15px 0}
+#experiments button{text-align:left;padding:14px;background:white;font-size:16px}
+#experiments small{display:block;font:600 11px monospace;letter-spacing:.09em;margin-bottom:6px}
+#experiments [aria-pressed=true]{background:#5149da;color:white;border-color:#5149da}
+#experiments [aria-pressed=true] small{color:#e7e6ff}
+#settings{background:#eef0fa;padding:14px 16px;border-radius:12px;margin-bottom:16px;font-size:14px}
+#settings select{margin-left:6px}
+#guide{display:block;line-height:1.6;margin-top:9px}
+#plots article>small{display:block;margin-top:8px}
+@media(min-width:761px){.duo{grid-template-columns:repeat(2,minmax(0,1fr));max-width:850px;margin:auto}}
+@media(max-width:600px){#experiments{gap:5px}#experiments button{font-size:13px;padding:10px 6px;overflow-wrap:break-word}#experiments small{font-size:10px;letter-spacing:0}}
+#notes h3{margin-top:6px}
+#notes [aria-current="true"]{border-color:#655cea;background:#f0efff}
+.pair p{overflow-wrap:anywhere}.pair p b{display:block;color:#5149da;font-size:14px;margin-bottom:3px}.pair p+p b{color:#915024}
+#notes{grid-template-columns:repeat(2,minmax(0,1fr))}
+#notes article{grid-column:1/-1}
+#notes article p{overflow-wrap:anywhere}
+#notes article figure{margin:18px 0;background:white;border:1px solid #dfe3ee;border-radius:12px;padding:14px}
+#notes article figcaption{font-weight:700;line-height:1.6;margin-bottom:12px}
+#notes article figcaption small{display:block;font-weight:400}
+#notes article .scroll{overflow:auto}
+#notes article table{white-space:nowrap;min-width:630px}
+#notes article th,#notes article td{padding:9px 8px;border-bottom:1px solid #edf0f6}
+#notes article tbody tr{background:white;color:#27344b;font-weight:400}
+#notes article td:last-child{font-weight:700;color:#4942bf;background:#f3f3ff}
+#notes article figure+small{line-height:1.7;display:block}
+@media(max-width:760px){#notes{grid-template-columns:1fr}}
+#notes h4{margin:22px 0 0;font-size:16px;color:#4842bd}
+#notes article tr.divide{border-top:2px solid #c7c9e9}
+</style>
+<main>
+<header><div><strong>MLP &nbsp; / &nbsp; INTERACTIVE LAB</strong><h1>Depth <em>×</em> Width</h1></div><svg viewBox="0 0 148 84" aria-hidden="true"></svg></header>
+<div class="grid pair">
+<article><h3>Depth <small>Number of hidden layers</small></h3><div id="depth"><p><b>Advantage</b>Each layer combines simpler features into more abstract ones. This hierarchy can represent complex nonlinear relationships with relatively few parameters.</p><p><b>Limitation</b>Deeper networks can be harder to train and slower to converge.</p></div></article>
+<article><h3>Width <small>Neurons per hidden layer</small></h3><div id="width"><p><b>Advantage</b>A wider layer can learn more features in parallel. This can improve computational efficiency and sometimes stabilize training.</p><p><b>Limitation</b>With limited training data, an excessively wide network may overfit.</p></div></article>
+</div>
+<section class="row"><h2>Compare models</h2><small>Depth × Width · Parameter counts include biases</small></section>
+<div id="experiments" role="group" aria-label="Select an experiment">
+<button id="mode0" aria-pressed="true"><small>Experiment 01</small>Fixed neuron count</button>
+<button id="mode1" aria-pressed="false"><small>Experiment 02</small>Fixed parameter count</button>
+<button id="mode2" aria-pressed="false"><small>Experiment 03</small>Vary one dimension</button>
+</div>
+<div id="settings"><div class="row">
+<label id="neurons">Hidden neurons<select id="total"><option value="12">12</option><option value="24">24</option><option value="36">36</option></select></label>
+<button id="all" role="switch" aria-checked="false" aria-controls="plots">Show all 6 models</button>
+<label id="budgetBox" hidden>Parameters<select id="budget"></select></label>
+<label id="axisBox" hidden>Comparison<select id="axis"><option value="width">Fix width, vary depth</option><option value="depth">Fix depth, vary width</option></select></label>
+<label id="valueBox" hidden><span id="fixedLabel"></span><select id="constant"></select></label>
+</div><small id="guide"></small></div>
+<div class="row" style="margin-bottom:12px"><label>Learning rate　<select id="lr"><option value="0.01">0.01</option><option value="0.02" selected>0.02</option><option value="0.05">0.05</option><option value="0.1">0.1</option></select></label><small>Default 0.02 · Changing the rate restarts training with the same data and initial weights.</small></div>
+<nav><button id="play">▶ Train</button><button id="reset">Reset</button><input type="range" min="0" max="1200" step="5" value="0" aria-label="Epoch"><output></output><select id="data" aria-label="Dataset"><option>Spirals</option><option>Concentric circles</option><option>XOR</option><option value="triangle">Repeated Triangle Wave</option><option value="board">Checkerboard</option></select></nav>
+<div id="variants" role="group" aria-label="Training data"></div>
+<div class="row" id="details"><small id="counts"></small><select id="dots" aria-label="Points to plot"><option value="test">Show test points</option><option value="train">Show training points</option></select></div>
+<div class="row" id="runs"><span>Four runs with different initial weights on the same data · Current test scores</span><label>Plot<select id="run"><option>Run 1</option><option>Run 2</option><option>Run 3</option><option>Run 4</option></select></label></div>
+<div class="grid" id="plots"></div>
+<aside class="row"><span><i></i>Class 0 <i></i>Class 1　Test points · Background shows predictions</span><span>tanh · Adam · lr <b id="lrLabel">0.02</b></span></aside>
+<section><h2>Interpreting the results</h2></section>
+<div id="notes" class="grid">
+<article id="note0"><strong>Experiment 01</strong><h3>Fixed neuron count</h3>
+<p>With 12 hidden neurons, the parameter count ranged from 27 to 67. Models with more parameters generally performed better on the spiral task, but the 3 × 4 model achieved the highest mean accuracy (96.09%) with just 57 parameters.</p>
+<figure><figcaption>Spiral classification · Test accuracy by architecture<small>12 hidden neurons · Learning rate 0.02 · 1,200 epochs</small></figcaption>
+<div class="scroll" tabindex="0"><table aria-label="Spiral accuracy by architecture"><thead><tr><th>Depth × Width</th><th>Parameters</th><th>Data 1</th><th>Data 2</th><th>Data 3</th><th>Data 4</th><th>Overall mean</th></tr></thead><tbody>
+<tr><th scope="row">1×12</th><td>49</td><td>99.69%</td><td>100.00%</td><td>91.25%</td><td>89.38%</td><td>95.08%</td></tr>
+<tr><th scope="row">2×6</th><td>67</td><td>100.00%</td><td>99.69%</td><td>90.31%</td><td>83.13%</td><td>93.28%</td></tr>
+<tr><th scope="row">3×4</th><td>57</td><td>97.19%</td><td>90.31%</td><td>97.81%</td><td>99.06%</td><td>96.09%</td></tr>
+<tr><th scope="row">4×3</th><td>49</td><td>77.81%</td><td>80.94%</td><td>76.88%</td><td>68.75%</td><td>76.09%</td></tr>
+<tr><th scope="row">6×2</th><td>39</td><td>60.63%</td><td>62.19%</td><td>68.13%</td><td>69.06%</td><td>65.00%</td></tr>
+<tr><th scope="row">12×1</th><td>27</td><td>62.19%</td><td>62.81%</td><td>62.50%</td><td>61.25%</td><td>62.19%</td></tr>
+</tbody></table></div></figure>
+<small>All four tables show fixed results. Each dataset averages four runs with different initial weights. The overall mean covers 16 runs per model.</small>
+<p>Two models had 49 parameters each, yet the 1 × 12 model averaged 95.08% accuracy and the 4 × 3 model averaged 76.09%. <b>Fixing the neuron count alone cannot separate the effects of architecture and parameter count.</b> Experiment 2 holds the parameter count constant.</p></article>
+<article id="note1"><strong>Experiment 02</strong><h3>Fixed parameter count</h3>
+<p>The widest model led in two of three comparisons. At 49 parameters, 1 × 12 outperformed 4 × 3. At 145 parameters, 1 × 36 outperformed 12 × 3.</p>
+<figure><figcaption>Spiral classification · Fixed parameter count · Test accuracy<small>Learning rate 0.02 · 1,200 epochs</small></figcaption>
+<div class="scroll" tabindex="0"><table aria-label="Fixed parameter count spiral accuracy"><thead><tr><th>Depth × Width</th><th>Parameters</th><th>Data 1</th><th>Data 2</th><th>Data 3</th><th>Data 4</th><th>Overall mean</th></tr></thead><tbody>
+<tr><th scope="row">1×12</th><td>49</td><td>99.69%</td><td>100.00%</td><td>91.25%</td><td>89.38%</td><td>95.08%</td></tr>
+<tr><th scope="row">4×3</th><td>49</td><td>77.81%</td><td>80.94%</td><td>76.88%</td><td>68.75%</td><td>76.09%</td></tr>
+<tr class="divide"><th scope="row">1×24</th><td>97</td><td>82.50%</td><td>98.75%</td><td>78.75%</td><td>96.56%</td><td>89.14%</td></tr>
+<tr><th scope="row">5×4</th><td>97</td><td>91.56%</td><td>89.38%</td><td>95.00%</td><td>98.13%</td><td>93.52%</td></tr>
+<tr><th scope="row">8×3</th><td>97</td><td>71.56%</td><td>83.75%</td><td>69.06%</td><td>65.31%</td><td>72.42%</td></tr>
+<tr class="divide"><th scope="row">1×36</th><td>145</td><td>83.44%</td><td>86.25%</td><td>82.81%</td><td>82.19%</td><td>83.67%</td></tr>
+<tr><th scope="row">12×3</th><td>145</td><td>61.88%</td><td>63.75%</td><td>55.31%</td><td>56.56%</td><td>59.38%</td></tr>
+</tbody></table></div></figure>
+<p>At 97 parameters, the 5 × 4 model reached 93.52%, ahead of both the widest model (1 × 24, 89.14%) and the deepest (8 × 3, 72.42%).</p>
+<p>Holding the parameter count constant forced deeper models to use narrower layers. This tradeoff makes it difficult to isolate <b>how depth helps a network represent complex nonlinear patterns</b>. The results on this spiral task cannot establish how well deeper networks would perform with wider layers.</p></article>
+<article id="note2"><strong>Experiment 03</strong><h3>Vary one dimension</h3>
+<h4>Fixed depth, varying width</h4>
+<p>With two hidden layers, increasing width from 3 to 6 raised mean accuracy from 76.64% to 93.28%. Doubling width again increased the parameter count from 67 to 205, yet accuracy fell to 85.70%. Width 6 led on three of four datasets.</p>
+<figure><figcaption>Spiral classification · Depth 2 · Test accuracy<small>Learning rate 0.02 · 1,200 epochs</small></figcaption>
+<div class="scroll" tabindex="0"><table aria-label="Depth 2 spiral accuracy"><thead><tr><th>Depth × Width</th><th>Parameters</th><th>Data 1</th><th>Data 2</th><th>Data 3</th><th>Data 4</th><th>Overall mean</th></tr></thead><tbody>
+<tr><th scope="row">2×3</th><td>25</td><td>85.00%</td><td>80.94%</td><td>67.81%</td><td>72.81%</td><td>76.64%</td></tr>
+<tr><th scope="row">2×6</th><td>67</td><td>100.00%</td><td>99.69%</td><td>90.31%</td><td>83.13%</td><td>93.28%</td></tr>
+<tr><th scope="row">2×12</th><td>205</td><td>79.69%</td><td>91.56%</td><td>90.63%</td><td>80.94%</td><td>85.70%</td></tr>
+</tbody></table></div></figure>
+<h4>Fixed width, varying depth</h4>
+<p>With four neurons per layer, mean accuracy rose from 75.47% to 80.63% to 92.66% as depth increased from 1 to 2 to 4. Four layers performed best on all four datasets.</p>
+<figure><figcaption>Spiral classification · Width 4 · Test accuracy<small>Learning rate 0.02 · 1,200 epochs</small></figcaption>
+<div class="scroll" tabindex="0"><table aria-label="Width 4 spiral accuracy"><thead><tr><th>Depth × Width</th><th>Parameters</th><th>Data 1</th><th>Data 2</th><th>Data 3</th><th>Data 4</th><th>Overall mean</th></tr></thead><tbody>
+<tr><th scope="row">1×4</th><td>17</td><td>75.94%</td><td>74.69%</td><td>74.69%</td><td>76.56%</td><td>75.47%</td></tr>
+<tr><th scope="row">2×4</th><td>37</td><td>76.56%</td><td>85.94%</td><td>83.13%</td><td>76.88%</td><td>80.63%</td></tr>
+<tr><th scope="row">4×4</th><td>77</td><td>94.38%</td><td>93.75%</td><td>92.50%</td><td>90.00%</td><td>92.66%</td></tr>
+</tbody></table></div></figure>
+<p>Only the depth comparison showed a steady gain in accuracy. <b>Increasing either depth or width also increased the parameter count.</b> Experiment 2 helps put these results in context by comparing models with equal parameter counts.</p></article>
+</div>
+</main>
+<script>
+const $=s=>document.querySelector(s) 
+const choices=[12,24,36]
+const rates=[0.01,0.02,0.05,0.1]
+let learningRate=0.02
+const factors=n=>Array.from({length:n},(_,i)=>i+1).filter(d=>n%d===0)
+let total=12,depths=factors(total)
+const label=d=>d+' × '+total/d
+let last=[],links='',nodes=''
+;[2,5,4,1].forEach((n,k)=>{
+ const col=Array.from({length:n},(_,j)=>[8+44*k,42+16*(j-(n-1)/2)])
+ for(let [x,y] of col){
+ for(let [a,b] of last)links+='<line x1="'+a+'" y1="'+b+'" x2="'+x+'" y2="'+y+'" stroke="#bbb8f8"/>'
+ nodes+='<circle cx="'+x+'" cy="'+y+'" r="5" fill="'+(k===3?'#ee833f':'#635ae5')+'"/>'}
+ last=col
+})
+$('svg').innerHTML=links+nodes
+const arr=(n,f)=>Array.from({length:n},(_,i)=>f(i)),vec=n=>new Float64Array(n)
+function rng(seed){return ()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)}
+let wave=false,board=false,variant=0,side=4,cycles=2
+const variants=arr(4,i=>{
+ const button=document.createElement('button')
+ button.onclick=()=>{
+  if(i===variant)return
+  pause()
+  results[variant]={epoch,models}
+  variant=i
+  init(true)
+ }
+ $('#variants').append(button)
+ return button
+})
+let results=[]
+function triangle(x){
+ const t=(x+3)*(cycles/6)
+ return 1-4*Math.abs(t-Math.floor(t)-.5)
+}
+function samples(n,r){
+ if(board)return arr(n,i=>{
+  const col=i%side,row=Math.floor(i/side)%side
+  return [(col+r())*2/side-1,(row+r())*2/side-1,(row+col)%2]
+ })
+ if(wave)return arr(n,i=>{const x=6*(i+.5)/n-3;return [x,0,triangle(x)]})
+ return arr(n,i=>{
+ let c=i%2,t=(Math.floor(i/2)+r())*2/n,a=t*8.5+c*Math.PI,R=.09+.8*t
+ if($('#data').selectedIndex===1){a=t*2*Math.PI;R=.32+.42*c+.16*(r()-.5)}
+ if($('#data').selectedIndex===2){let x=1.88*r()-.94,y=1.88*r()-.94;return [x,y,+(x*y>0)]}
+ return [R*Math.cos(a)+.07*(r()-.5),R*Math.sin(a)+.07*(r()-.5),c]
+ })
+}
+let train,test,models,epoch=0,running=false
+const seeds=[42,43,44,45]
+function model(d,width,seed,rate=learningRate){
+ const rand=rng(seed),sizes=[wave?1:2,...Array(d).fill(width),1],A=sizes.map(vec),D=sizes.map(vec)
+ const layers=sizes.slice(1).map((n,k)=>{
+ let m=sizes[k],z=n*(m+1),w=vec(z)
+ for(let j=0;j<z;j++)if(j%(m+1)!==m)w[j]=(rand()*2-1)*Math.sqrt(6/(m+n))
+ return {n,m,w,g:vec(z),u:vec(z),v:vec(z)}
+ })
+ function predict(x,y){
+ A[0][0]=x;if(!wave)A[0][1]=y
+ for(let k=0;k<layers.length;k++){
+ let {n,m,w}=layers[k],q=0
+ for(let i=0;i<n;i++){
+ let z=0;for(let j=0;j<m;j++)z+=A[k][j]*w[q++]
+ z+=w[q++];A[k+1][i]=k===d?(wave?z:1/(1+Math.exp(-z))):Math.tanh(z)
+ }}
+ return A[d+1][0]
+ }
+ function step(t){
+ for(let l of layers)l.g.fill(0)
+ for(let [x,y,c] of train){
+ D[d+1][0]=(wave?2:1)*(predict(x,y)-c)
+ for(let k=d;k>=0;k--){
+ let {n,m,w,g}=layers[k],q=0
+ D[k].fill(0)
+ for(let i=0;i<n;i++){
+ let e=D[k+1][i]
+ for(let j=0;j<m;j++){g[q]+=e*A[k][j];D[k][j]+=e*w[q++]}
+ g[q++]+=e
+ }
+ for(let j=0;j<m;j++)D[k][j]*=1-A[k][j]**2
+ }}
+ let b=1-.9**t,h=1-.999**t
+ for(let {w,g,u,v} of layers)for(let i=0;i<w.length;i++){
+ let a=g[i]/train.length;u[i]=.9*u[i]+.1*a;v[i]=.999*v[i]+.001*a*a
+ w[i]-=rate*(u[i]/b)/(Math.sqrt(v[i]/h)+1e-8)
+ }}
+ const history=[]
+ function seek(t){
+ if(!history.length)history.push(layers.map(l=>l.w.slice()))
+ if(t>=history.length*5){
+ restore(history.length-1)
+ for(let i=history.length*5-4;i<=t;i++){step(i);if(i%5===0)history.push(layers.map(l=>l.w.slice()))}
+ }else restore(t/5)
+ }
+ function restore(i){layers.forEach((l,k)=>l.w.set(history[i][k]))}
+ return {predict,seek,latest:()=>Math.max(0,(history.length-1)*5),count:layers.reduce((s,l)=>s+l.w.length,0)}
+}
+let expanded=false,mode=0,plans=[]
+const paramCount=(d,w)=>(wave?3:4)*w+(d-1)*w*(w+1)+1
+const structure=(d,w)=>({d,w,key:d+'x'+w,title:d+'×'+w})
+const pairFor=(i,sel)=>mode===0&&!expanded?structure(+sel.value,total/+sel.value):plans[i]
+function budgetOptions(){
+ const selected=$('#budget').selectedIndex
+ $('#budget').innerHTML=choices.map(n=>'<option>'+paramCount(1,n)+'</option>').join('')
+ $('#budget').selectedIndex=Math.max(0,selected)
+}
+function constantOptions(){
+ const width=$('#axis').value==='width'
+ $('#fixedLabel').textContent=width?'Fixed width':'Fixed depth'
+ $('#constant').innerHTML=(width?[2,3,4,6,8,12]:[1,2,3,4,6]).map(x=>'<option>'+x+'</option>').join('')
+ $('#constant').value=width?'4':'2'
+}
+
+const cards=arr(Math.max(...choices.map(n=>factors(n).length)),i=>{
+ const el=document.createElement('article')
+ el.innerHTML='<div class="row"><select aria-label="Architecture for model '+(i+1)+'"></select></div><small></small><canvas width="500" height="400"></canvas><table aria-label="Test scores across four runs"></table>'
+ $('#plots').append(el)
+ const sel=el.querySelector('select');sel.onchange=draw
+ const heading=document.createElement('h3')
+ heading.hidden=true
+ sel.after(heading)
+ el.hidden=i>=3
+ return {el,sel,heading}
+})
+function updateLayout(){
+ for(let i=0;i<3;i++)$('#mode'+i).setAttribute('aria-pressed',String(mode===i))
+ $('#neurons').hidden=$('#all').hidden=mode!==0
+ $('#budgetBox').hidden=mode!==1
+ $('#axisBox').hidden=$('#valueBox').hidden=mode!==2
+ const manual=mode===0&&!expanded
+ let guide
+ if(mode===0){
+  plans=depths.map(d=>structure(d,total/d))
+  guide='Distribute '+total+' hidden neurons across layers. The parameter count varies by architecture.'
+ }else if(mode===1){
+  const n=choices[$('#budget').selectedIndex],budget=paramCount(1,n)
+  plans=[]
+  for(let d=1;d<=36;d++)for(let w=2;w<=36;w++){
+   if(paramCount(d,w)===budget)plans.push(structure(d,w))
+  }
+  guide=(wave?'One input':'Two inputs')+' and one output. Each model has '+budget+' parameters. Depth ranges from 1 to 36 and width from 2 to 36.'
+ }else{
+  const width=$('#axis').value==='width',k=+$('#constant').value
+  plans=width?[1,2,4].map(d=>structure(d,k)):[3,6,12].map(w=>structure(k,w))
+  guide=(width?'Fix width at '+k+' and compare depths 1, 2 and 4.':'Fix depth at '+k+' and compare widths 3, 6 and 12.')+' Neuron and parameter counts both change.'
+ }
+ $('#guide').textContent=guide
+ $('#all').textContent='Show all '+depths.length+' models'
+ $('#all').setAttribute('aria-checked',String(expanded))
+ $('main').classList.toggle('expanded',!manual)
+ $('#plots').classList.toggle('duo',plans.length===2)
+ for(let i=0;i<3;i++)$('#note'+i).setAttribute('aria-current',String(mode===i))
+ cards.forEach(({el,sel,heading},i)=>{
+  el.hidden=i>=(manual?3:plans.length)
+  sel.hidden=!manual
+  heading.hidden=manual
+  heading.textContent=plans[i]?.title||''
+ })
+}
+function refreshExperiment(){
+ pause()
+ updateLayout()
+ draw()
+}
+for(let i=0;i<3;i++)$('#mode'+i).onclick=()=>{mode=i;refreshExperiment()}
+$('#budget').onchange=$('#constant').onchange=refreshExperiment
+$('#axis').onchange=()=>{constantOptions();refreshExperiment()}
+const selections={}
+function setTotal(n){
+ if(depths.length && cards[0].sel.value)selections[total]=cards.slice(0,3).map(c=>+c.sel.value)
+ const previous=selections[total]||[]
+ total=n
+ depths=factors(n)
+ const selected=selections[n]||previous.map(d=>depths.includes(d)?d:null)
+ cards.slice(0,3).forEach(({sel},i)=>{
+  sel.innerHTML=depths.map(d=>'<option value="'+d+'">'+label(d)+'</option>').join('')
+  if(!selected[i])selected[i]=depths.find(d=>!selected.includes(d))
+  sel.value=String(selected[i])
+ })
+ updateLayout()
+}
+$('#all').onclick=()=>{expanded=!expanded;updateLayout();draw()}
+$('#total').onchange=()=>{setTotal(+$('#total').value);draw()}
+function drawWave(ctx,m,el){
+ ctx.save()
+ ctx.fillStyle='#f6f7fc';ctx.fillRect(0,0,500,400)
+ ctx.font='18px system-ui';ctx.fillStyle='#53617e';ctx.textAlign='center'
+ for(let j=-3;j<=3;j++){
+ const x=264+j*72
+ ctx.fillStyle=j?'#e2e5ef':'#b6bfd2';ctx.fillRect(x,20,1,330)
+ ctx.fillStyle='#53617e';ctx.fillText(j,x,377)
+ }
+ for(let j=-1;j<=1;j++){
+ const y=185-j*130
+ ctx.fillStyle=j?'#dce1ed':'#aeb9cf';ctx.fillRect(48,y,432,1)
+ ctx.fillStyle='#53617e';ctx.fillText(j,23,y+6)
+ }
+ ctx.beginPath();ctx.rect(46,17,436,336);ctx.clip()
+ function line(fn,color,dash){
+ ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=4;ctx.setLineDash(dash)
+ for(let i=0;i<=432;i++){
+ const y=185-130*fn(i/72-3)
+ if(i)ctx.lineTo(48+i,y);else ctx.moveTo(48,y)
+ }
+ ctx.stroke()
+ }
+ line(m.predict,'#df6321',[])
+ line(triangle,'#2464db',[10,7])
+ ctx.restore()
+}
+function evaluate(m){
+ let a=0,b=0
+ for(const [x,y,c] of test){
+  const p=m.predict(x,y)
+  if(wave){a+=(p-c)**2;b+=Math.abs(p-c)}
+  else{a+=Number(Number(p>=.5)===c);b-=Math.log(Math.max(1e-15,c?p:1-p))}
+ }
+ return [a/test.length,b/test.length]
+}
+function statsTable(scores,run){
+ const names=wave?['MSE ↓','MAE ↓']:['Accuracy ↑','Loss ↓']
+ const format=(v,j)=>!wave&&j===0?(v*100).toFixed(2)+'%':v.toFixed(4)
+ const reducers=[xs=>xs.reduce((a,b)=>a+b,0)/xs.length,xs=>Math.max(...xs),xs=>Math.min(...xs),xs=>xs[run]]
+ const labels=['Mean','Max','Min','Run '+(run+1)]
+ const rows=reducers.map((reduce,i)=>'<tr><th scope="row">'+labels[i]+'</th>'+names.map((_,j)=>'<td>'+format(reduce(scores.map(pair=>pair[j])),j)+'</td>').join('')+'</tr>')
+ return '<thead><tr><th>Test</th><th>'+names[0]+'</th><th>'+names[1]+'</th></tr></thead><tbody>'+rows.join('')+'</tbody>'
+}
+let pending
+function draw(){
+ cancelAnimationFrame(frame)
+ cancelAnimationFrame(pending)
+ const run=$('#run').selectedIndex
+ const groups=new Map()
+ for(const [i,{el,sel}] of cards.entries()){
+  if(el.hidden)continue
+  const {d,w,key}=pairFor(i,sel)
+  const group=models[key]??=seeds.map(seed=>model(d,w,seed))
+  groups.set(key,group)
+ }
+ // Split long training requests across frames.
+ const deadline=performance.now()+35
+ for(const group of groups.values())for(const net of group){
+  while(net.latest()<epoch){
+   net.seek(Math.min(epoch,net.latest()+5))
+   if(performance.now()>deadline){
+    $('output').textContent='Training · '+epoch
+    pending=requestAnimationFrame(draw)
+    return
+   }
+  }
+  net.seek(epoch)
+ }
+ $('output').textContent='Epoch '+epoch+' / 1200';$('input').value=epoch
+ for(const [i,{el,sel}] of cards.entries()){
+ if(el.hidden)continue
+ const {d,w,key}=pairFor(i,sel),group=groups.get(key),m=group[run]
+ const scores=group.map(evaluate)
+ el.querySelector('table').innerHTML=statsTable(scores,run)
+
+ el.querySelector('small').textContent=(d*w)+' neurons · '+m.count+' parameters'
+ let ctx=el.querySelector('canvas').getContext('2d')
+ if(wave){drawWave(ctx,m,el);continue}
+ const center=board?200:250
+ for(let x=0;x<2*center;x+=5)for(let y=0;y<400;y+=5){
+ let p=m.predict((x+2.5-center)/200,(197.5-y)/200)
+ ctx.fillStyle=p>=.5?'#ffdcc2':'#cbdfff';ctx.fillRect(x,y,5,5)
+ ctx.fillStyle='rgba(255,255,255,'+(.7*(1-Math.abs(2*p-1)))+')';ctx.fillRect(x,y,5,5)
+ }
+ if(board){
+  ctx.save();ctx.setLineDash([6,5]);ctx.strokeStyle='#35446799';ctx.lineWidth=1.5
+  ctx.beginPath()
+  for(let j=1;j<side;j++){
+   const i=400*j/side
+   ctx.moveTo(i,0);ctx.lineTo(i,400);ctx.moveTo(0,i);ctx.lineTo(400,i)
+  }
+  ctx.stroke();ctx.restore()
+ }
+ const points=$('#dots').value==='train'?train:test
+ const radius=Math.min(5.8,86/Math.sqrt(points.length))
+ for(let [x,y,c] of points){
+ ctx.beginPath();ctx.arc(center+x*200,200-y*200,radius,0,7);ctx.fillStyle=c?'#df6321':'#2464db';ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=1.6;ctx.stroke()
+ }
+ }
+
+ if(running){
+  if(epoch===1200)pause()
+  else frame=requestAnimationFrame(tick)
+ }
+}
+$('#run').onchange=draw
+let frame
+function pause(){cancelAnimationFrame(frame);running=false;$('#play').textContent=epoch===1200?'▶ Replay':epoch?'▶ Resume':'▶ Train'}
+function tick(){epoch+=5;draw()}
+$('#play').onclick=()=>{if(running)return pause();if(epoch===1200)epoch=0;running=true;$('#play').textContent='Ⅱ Pause';tick()}
+$('input').oninput=e=>{epoch=+e.target.value;pause();draw()}
+const legend=$('aside span'),original=legend.innerHTML
+function updateLegend(){
+ const name=$('#dots').value==='train'?'Training':'Test'
+ legend.innerHTML=wave?'<span style="color:#2464db">┄ Target</span>　<span style="color:#c14e13">━ Prediction</span>　'+cycles+' cycles · Lower error is better':original.replace('Test points',name+' points')+(board?' · Dashed lines mark true boundaries':'')
+}
+$('#dots').onchange=()=>{updateLegend();draw()}
+function init(resume=false){
+ board=$('#data').value==='board'
+ wave=$('#data').value==='triangle'
+ budgetOptions();updateLayout()
+ side=variant<2?4:6
+ cycles=variant+2
+ const trainCount=board?side*side*(variant%2?20:10):160
+ const testCount=board?side*side*5:80
+ variants.forEach((button,i)=>{
+  const size=i<2?4:6
+  const desc=board?size+' × '+size+' · '+size*size*(i%2?20:10)+' training points':wave?(i+2)+' cycles':'Sample '+(i+1)
+  button.innerHTML='Data '+(i+1)+'<small>'+desc+'</small>'
+  button.setAttribute('aria-pressed',String(i===variant))
+ })
+ $('#counts').textContent='Train '+trainCount+' · Test '+testCount+(board?' · '+trainCount/(side*side)+' training points per cell':'')
+ $('#dots').hidden=wave
+ updateLegend()
+ for(const {el} of cards){
+ const canvas=el.querySelector('canvas')
+ canvas.width=board?400:500
+ canvas.style.aspectRatio=board?'1':'1.25'
+ }
+ const saved=resume?results[variant]:null
+ epoch=saved?.epoch??0;pause();models=saved?.models??{}
+ // Keep test points fixed for each grid size.
+ const offset=(board?Math.floor(variant/2):variant)*10007
+ train=samples(trainCount,rng(91+offset))
+ test=samples(testCount,rng(379+offset))
+ draw()
+}
+$('#lr').onchange=()=>{
+ const rate=Number($('#lr').value)
+ if(!rates.includes(rate)||rate===learningRate)return
+ pause()
+ learningRate=rate
+ $('#lrLabel').textContent=String(rate)
+
+ results=[]
+ init()
+}
+$('#reset').onclick=()=>{results[variant]=null;init()}
+$('#data').onchange=()=>{
+ results=[];variant=0
+ $('#dots').value=$('#data').value==='board'?'train':'test'
+ init()
+}
+$('#lr').value=String(learningRate)
+$('#axis').value='width'
+constantOptions()
+setTotal(12)
+init()
+</script></html>
